@@ -370,6 +370,67 @@ function retailerChipsHtml(meal, prefix, missingPlaceholders){
   return chip(url, 'walmart', 'Walmart', 'walmart.com') + chip(instacartUrl, 'instacart', 'Instacart', 'Instacart');
 }
 
+/* ---------- MyFitnessPal: "log this food" link ---------- */
+// Every meal tile starts its link row with a MyFitnessPal chip. It opens MyFitnessPal's food search for
+// that meal on the day of the meal, so whatever gets added there is logged to that day:
+//   https://www.myfitnesspal.com/food/search?search=eggs&date=2026-11-29
+// The food name is the same one the tile's Walmart and Instacart links search for (cut at the first
+// comma, sizes and numbers dropped, punctuation dropped, lowercased). Fast food meals have no such
+// links, so the same cleaning is applied to "restaurant + meal name".
+const SEARCH_SIZE_RE = /\b(?:\d+\s+\d+\/\d+|\d+\/\d+|\d+(?:\.\d+)?)[\s-]*(?:fl\.?\s*oz|ounces?|oz|pounds?|lbs?|kg|grams?|g|ml|liters?|l|count|ct|packs?|pk|pieces?|pcs?)\b/g;
+
+// Port of clean_search_words() in DataCleaning/kroger_new_items.py (what builds the Walmart and
+// Instacart search links). Returns a list of words; apostrophes inside a word are kept ("callender's").
+function cleanSearchWords(text){
+  let t = String(text == null ? '' : text).split(',')[0].toLowerCase();
+  t = t.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  t = t.replace(/\u2019/g, "'").replace(/&/g, ' and ').replace(SEARCH_SIZE_RE, ' ').replace(/[^a-z0-9'\s]/g, ' ');
+  return t.split(/\s+/).map(w => w.replace(/^'+|'+$/g, '')).filter(w => w && !/^\d+$/.test(w) && w !== 'frozen');
+}
+
+// The words already inside one of the meal's own search links (Instacart ...?k=pot+roast, Walmart ...?q=pot+roast).
+function searchLinkWords(url, param){
+  const m = new RegExp('[?&]' + param + '=([^&#]*)').exec(String(url || ''));
+  if(!m) return [];
+  let text = m[1].replace(/\+/g, ' ');
+  try{ text = decodeURIComponent(text); }catch(err){}
+  return text.split(/\s+/).filter(Boolean);
+}
+
+// Frozen meals: the exact words their Instacart / Walmart links use. Fast food (or a meal with
+// neither link): the same cleaning applied to the restaurant and the meal name.
+function mealSearchWords(meal){
+  const fromInstacart = searchLinkWords(getMealInstacartUrl(meal), 'k');
+  if(fromInstacart.length) return fromInstacart;
+  const walmartUrl = getMealUrl(meal);
+  const fromWalmart = /walmart\.com\/search/i.test(walmartUrl) ? searchLinkWords(walmartUrl, 'q') : [];
+  if(fromWalmart.length) return fromWalmart;
+  const nameWords = cleanSearchWords(meal.PRODUCT_NAME || meal.name || '');
+  const brandWords = cleanSearchWords(getMealRestaurant(meal));
+  const nameHasBrand = brandWords.length > 0 && brandWords.every((w, i) => nameWords[i] === w);
+  return (nameHasBrand ? [] : brandWords).concat(nameWords);
+}
+
+// isoDate is the day's "YYYY-MM-DD" (day.date); a week saved before dates existed has none, and then
+// MyFitnessPal just opens the search for today.
+function mfpLogUrl(meal, isoDate){
+  const words = mealSearchWords(meal);
+  if(!words.length) return '';
+  const search = words.map(w => encodeURIComponent(w).replace(/'/g, '%27')).join('+');
+  const day = /^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || '')) ? `&date=${isoDate}` : '';
+  return `https://www.myfitnesspal.com/food/search?search=${search}${day}`;
+}
+
+// prefix is "meal" (planner tiles); the matching CSS lives in each page.
+function mfpChipHtml(meal, isoDate, prefix){
+  prefix = prefix || 'meal';
+  const href = mfpLogUrl(meal, isoDate);
+  if(!href) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
+  const title = m ? `Log this food to ${+m[2]}/${+m[3]}/${m[1]} on MyFitnessPal` : 'Search this food on MyFitnessPal';
+  return `<a class="${prefix}-link ${prefix}-link-mfp" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escHtml(title)}"><span class="${prefix}-link-name"><span class="sr-only">Log food on </span>MyFitnessPal &rarr;</span></a>`;
+}
+
 /* ---------- Dates for the footnote ---------- */
 function parseDataTimestamp(raw){
   if(!raw || typeof raw !== 'string') return NaN;

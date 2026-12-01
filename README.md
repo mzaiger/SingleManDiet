@@ -12,7 +12,7 @@ It is the merge of two earlier sites, *Poor Man's Frozen Meal Diet* and *Lazy Ma
 |---|---|
 | `index.html` | The planner: weight / age / activity → calorie target, the five meal sliders, filters, the two pool counters, the 7-day plan. |
 | `products.html` | Combined product browser (frozen + fast food, filter by pool and meal type, fuzzy search) and the picker behind each meal's **select** button. |
-| `shared.js` | Code both pages share: the two pools' normalizers, frozen breakfast / healthy / vegetarian rules, fast food flags, getters, delivery / retailer links, and the three slider icons. |
+| `shared.js` | Code both pages share: the two pools' normalizers, frozen breakfast / healthy / vegetarian rules, fast food flags, getters, delivery / retailer / MyFitnessPal links, and the three slider icons. |
 | `candidate_pool.json` | **Frozen pool.** Read by both pages and by every script in `DataCleaning/`. |
 | `meals.json` | **Fast food pool.** Read by both pages and by `pull_meals.py`, `refresh_images.py`, `check_availability.py`. |
 | `favicon.svg` | Tab icon (ice cube + burger). `favicon-frozen.svg` and `favicon-fast.svg` are the two single icons; the meal sliders use the same pictures. |
@@ -32,8 +32,8 @@ It is the merge of two earlier sites, *Poor Man's Frozen Meal Diet* and *Lazy Ma
 - **Two pool counters** (Frozen / Fast): *meals matching your filters / meals your chosen slots can draw from*. Each narrows to what it can actually use: frozen only at breakfast → frozen breakfast items only; fast food only at lunch/dinner → regular items only; fast food only at late dinner → regular items + desserts; no fast food meals → the Fast circle reads 0 / 0 (same for Frozen).
 - **Filters:** *Max per meal ($)*, *Healthy* and *Vegetarian*, applied to both pools with each pool's own rules (frozen: brand / keyword lists; fast food: Gemini's flags). If a filter would leave too few meals in a pool you use, that pool falls back to unfiltered and the page says so. Fast food desserts are only affected by the price cap and the vegetarian filter.
 - **Each meal tile has its own pool slider** (ice cube ↔ burger). Move it, then press **regen** to pull a new meal from that pool (regen pulses yellow until you do). **Regen** otherwise swaps in a random meal from the same pool within 150 calories either way of the slot's original meal (`REGEN_CALORIE_RANGE` in `index.html`); the calorie anchor carries over when you switch pools.
-- **Select** opens `products.html` on the pool the slider is set to, to hand-pick a meal; picking a meal from the other pool flips the slider to match.
-- Links: frozen meals show **Walmart** and **Instacart**; fast food meals show the restaurant's own site (favicon) then **DoorDash, Uber Eats, Grubhub**.
+- **Select** opens `products.html` on the pool the slider is set to, to hand-pick a meal; picking a meal from the other pool flips the slider to match. **Regen** and **select** sit under each meal's photo (regen on top, select below it).
+- Links: every meal starts with a **MyFitnessPal** link (its favicon, the name and an arrow) that opens `https://www.myfitnesspal.com/food/search?search=<food>&date=<YYYY-MM-DD>`, so the food logs to the day of the meal. The food is the same cleaned name the Walmart and Instacart links search for (cut at the first comma, sizes and numbers dropped); fast food meals use the restaurant plus the meal name cleaned the same way. A week saved without dates leaves the date off, and MyFitnessPal opens for today. After it, frozen meals show **Walmart** and **Instacart**; fast food meals show the restaurant's own site (favicon) then **DoorDash, Uber Eats, Grubhub**. If the row is too narrow, the chips shrink together (12px down to 9px) to stay on one line.
 - Weeks can be saved as tabs. They live in your browser only.
 - The header uses both sites' photos, half and half (frozen on the left, fast food on the right), on both pages.
 

@@ -543,8 +543,8 @@
   }
 
   /* 2 x 3 grid so every row lines up across the columns:
-       image        | slot + name | calories + price + serving
-       select + regenerate buttons (one full-width row)          */
+       image + regen + select | slot + name | calories + price + serving
+       MyFitnessPal + store / delivery links (one full-width row)       */
   .meal-row{
     display:grid;
     grid-template-columns:80px minmax(0,1fr) auto;
@@ -587,7 +587,7 @@
     text-align:right;
   }
 
-  /* Row 2 is one wide cell; the button and chips sit side by side and are
+  /* Row 2 is one wide cell; the link chips sit side by side and are
      not tied to the columns above. */
   .meal-actions{
     grid-column:1 / -1;
@@ -620,7 +620,7 @@
   }
   .deliv:hover{ opacity:.75; }
   /* The restaurant's site icon plus the three delivery icons sit squeezed together
-     in the rest of the row after select + regen. */
+     in the rest of the row after the MyFitnessPal link. */
   .deliv-group{
     flex:1 1 0;
     min-width:0;
@@ -680,6 +680,16 @@
     background:var(--frost);
     border-style:dashed;
   }
+
+  /* The picture with its two buttons stacked underneath: regen, then select. */
+  .meal-media{
+    display:flex;
+    flex-direction:column;
+    align-items:stretch;
+    gap:6px;
+    min-width:0;
+  }
+  .meal-media .regen-btn{ width:100%; text-align:center; }
 
   .day-header{
     display:flex;
@@ -970,7 +980,7 @@
     margin-top:12px;
   }
 
-  /* Row 2 is one wide cell; the button and chips sit side by side and are
+  /* Row 2 is one wide cell; the link chips sit side by side and are
      not tied to the columns above. */
   .meal-actions{
     grid-column:1 / -1;
@@ -1065,6 +1075,29 @@
   }
 
   .meal-actions.frozen-actions{ flex-wrap:wrap; }
+
+  /* MyFitnessPal chip: its own favicon, blue on hover (Walmart is steel, Instacart green). */
+  .meal-link-mfp{
+    --accent:#1f6fd0;
+    --tint:rgba(31,111,208,0.08);
+    --tile:url("https://www.google.com/s2/favicons?domain=myfitnesspal.com&sz=64");
+  }
+  .meal-link-mfp::before{ border-radius:4px; }   /* same softly rounded favicon corners as the restaurant icons */
+
+  /* The link row (MyFitnessPal, then Walmart + Instacart, or the restaurant's site + delivery
+     apps) is meant to stay on one line. When the tile is too narrow for 12px text, every chip
+     shrinks together (text, arrow and icon), down to 9px. */
+  .meal-actions{ container-type:inline-size; }
+  .meal-actions .meal-link{ font-size:12px; line-height:1.667; }
+  .meal-actions .meal-link::before{ width:1.667em; height:1.667em; }
+  @media (max-width:420px){ .meal-actions .meal-link{ font-size:11px; } }
+  @media (max-width:360px){ .meal-actions .meal-link{ font-size:10px; } }
+  @supports (width:1cqw){
+    .meal-actions .meal-link{ font-size:clamp(9px, 3.7cqw, 12px); }
+    /* Fast food rows: pull the delivery icons closer together on narrow tiles. */
+    @container (max-width:290px){ .deliv-group{ gap:10px; } }
+    @container (max-width:250px){ .deliv-group{ gap:6px; } }
+  }
 
   /* Per-meal pool slider: left = frozen, right = fast food. Sits under the serving size. */
   .src-ctl{
@@ -1317,7 +1350,7 @@
 
   <section class="restaurants" id="restaurants">
     <h2>Where the meals come from</h2>
-    <p><strong>Frozen:</strong> <span id="frozen-count">&hellip;</span> products from the frozen aisle &mdash; Walmart listings, with new finds from Kroger's catalog &mdash; each linked to Walmart and Instacart. <strong>Fast food:</strong> every meal comes from one of these <span id="rest-total">52</span> restaurants &mdash; nothing else is ever pulled in.</p>
+    <p><strong>Frozen:</strong> <span id="frozen-count">&hellip;</span> products from the frozen aisle &mdash; Walmart listings, with new finds from Kroger's catalog &mdash; each linked to Walmart and Instacart. <strong>Fast food:</strong> every meal comes from one of these <span id="rest-total">52</span> restaurants &mdash; nothing else is ever pulled in. <strong>MyFitnessPal:</strong> every meal also has a MyFitnessPal link that searches for that food and logs it to the day of the meal.</p>
     <ul class="rest-list" id="rest-list"></ul>
     <p class="rest-foot">Fast food meal names, calories, prices and servings are estimated by Google Gemini Flash and refreshed several times a day, so the list keeps growing. Prices and menus differ by location.</p>
   </section>
@@ -2100,7 +2133,7 @@ function sourceControlHtml(dayIndex, slot, desired, actual){
     </div>`;
 }
 
-function mealRow(slot, meal, canRegenerate, dayIndex, desiredSource){
+function mealRow(slot, meal, canRegenerate, dayIndex, desiredSource, isoDate){
   const row = document.createElement('div');
   row.className = 'meal-row';
   const source = getMealSource(meal);
@@ -2133,13 +2166,14 @@ function mealRow(slot, meal, canRegenerate, dayIndex, desiredSource){
     : '';
   const pickBtn = `<button type="button" class="regen-btn pick-btn" data-day="${dayIndex}" data-slot="${escHtml(slot)}" title="Pick this meal by hand from the product list" aria-label="Select this meal by hand">select</button>`;
 
-  // Fast food meals link to the restaurant + delivery apps; frozen ones to Walmart + Instacart.
-  const links = source === 'fast'
+  // Every meal starts with the MyFitnessPal chip (logs the food to the day of the meal). After it,
+  // fast food meals link to the restaurant + delivery apps; frozen ones to Walmart + Instacart.
+  const links = mfpChipHtml(meal, isoDate) + (source === 'fast'
     ? `<span class="deliv-group">${deliveryIconsHtml(restaurant)}</span>`
-    : retailerChipsHtml(meal, 'meal');
+    : retailerChipsHtml(meal, 'meal'));
 
   row.innerHTML = `
-    ${thumb}
+    <div class="meal-media">${thumb}${regenBtn}${pickBtn}</div>
     <div class="meal-info">
       <div class="meal-slot">${escHtml(slot)}</div>
       <div class="meal-name">${restaurant ? `<span class="meal-brand">${escHtml(restaurant)}</span>` : ''}${escHtml(name)}</div>
@@ -2150,7 +2184,7 @@ function mealRow(slot, meal, canRegenerate, dayIndex, desiredSource){
       <div class="meal-serving">Serving: ${escHtml(serving)}</div>
       ${sourceControlHtml(dayIndex, slot, desired, source)}
     </div>
-    <div class="meal-actions${source === 'frozen' ? ' frozen-actions' : ''}">${pickBtn}${regenBtn}${links}</div>
+    <div class="meal-actions${source === 'frozen' ? ' frozen-actions' : ''}">${links}</div>
   `;
   return row;
 }
@@ -2178,7 +2212,7 @@ function renderDayCard(dayName, day, target, editable, dayIndex){
   const canRegenerate = poolsLoaded.frozen || poolsLoaded.fast;
   day.slotOrder.forEach(slot => {
     const desired = (day.pools && day.pools[slot]) || getMealSource(day.meals[slot]);
-    card.appendChild(mealRow(slot, day.meals[slot], canRegenerate, dayIndex, desired));
+    card.appendChild(mealRow(slot, day.meals[slot], canRegenerate, dayIndex, desired, day.date));
   });
 
   if(!day.inRange){
