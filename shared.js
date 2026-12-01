@@ -421,14 +421,29 @@ function mfpLogUrl(meal, isoDate){
   return `https://www.myfitnesspal.com/food/search?search=${search}${day}`;
 }
 
+// Tooltip / screen-reader text for the MyFitnessPal link.
+function mfpTitle(isoDate){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
+  return m ? `Log this food to ${+m[2]}/${+m[3]}/${m[1]} on MyFitnessPal` : 'Search this food on MyFitnessPal';
+}
+
 // prefix is "meal" (planner tiles); the matching CSS lives in each page.
 function mfpChipHtml(meal, isoDate, prefix){
   prefix = prefix || 'meal';
   const href = mfpLogUrl(meal, isoDate);
   if(!href) return '';
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate || ''));
-  const title = m ? `Log this food to ${+m[2]}/${+m[3]}/${m[1]} on MyFitnessPal` : 'Search this food on MyFitnessPal';
+  const title = mfpTitle(isoDate);
   return `<a class="${prefix}-link ${prefix}-link-mfp" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escHtml(title)}"><span class="${prefix}-link-name"><span class="sr-only">Log food on </span>MyFitnessPal &rarr;</span></a>`;
+}
+
+// Fast food rows already carry the restaurant's site and three delivery apps, so there the MyFitnessPal
+// link is just its icon (the same icon-and-arrow look as those), first in the icon group.
+function mfpIconHtml(meal, isoDate, stopClick){
+  const href = mfpLogUrl(meal, isoDate);
+  if(!href) return '';
+  const label = mfpTitle(isoDate);
+  const stop = stopClick ? ' onclick="event.stopPropagation()"' : '';
+  return `<a class="deliv deliv-mfp" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escHtml(label)}" aria-label="${escHtml(label)}"${stop}><img class="deliv-ic" src="https://www.google.com/s2/favicons?domain=myfitnesspal.com&sz=64" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer" /><span aria-hidden="true">&rarr;</span></a>`;
 }
 
 /* ---------- Dates for the footnote ---------- */

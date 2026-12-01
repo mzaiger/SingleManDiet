@@ -681,7 +681,8 @@
     border-style:dashed;
   }
 
-  /* The picture with its two buttons stacked underneath: regen, then select. */
+  /* The picture with regen and select side by side underneath it. The two buttons stay inside the
+     picture's 80px: no side padding, same height as before. */
   .meal-media{
     display:flex;
     flex-direction:column;
@@ -689,7 +690,18 @@
     gap:6px;
     min-width:0;
   }
-  .meal-media .regen-btn{ width:100%; text-align:center; }
+  .meal-btns{
+    display:flex;
+    gap:4px;
+    min-width:0;
+  }
+  .meal-btns .regen-btn{
+    flex:1 1 auto;
+    min-width:0;
+    padding:3px 0;
+    white-space:nowrap;
+    text-align:center;
+  }
 
   .day-header{
     display:flex;
@@ -1084,9 +1096,8 @@
   }
   .meal-link-mfp::before{ border-radius:4px; }   /* same softly rounded favicon corners as the restaurant icons */
 
-  /* The link row (MyFitnessPal, then Walmart + Instacart, or the restaurant's site + delivery
-     apps) is meant to stay on one line. When the tile is too narrow for 12px text, every chip
-     shrinks together (text, arrow and icon), down to 9px. */
+  /* The frozen link row (MyFitnessPal, Walmart, Instacart) is meant to stay on one line. When the
+     tile is too narrow for 12px text, every chip shrinks together (text, arrow and icon), down to 9px. */
   .meal-actions{ container-type:inline-size; }
   .meal-actions .meal-link{ font-size:12px; line-height:1.667; }
   .meal-actions .meal-link::before{ width:1.667em; height:1.667em; }
@@ -1094,9 +1105,6 @@
   @media (max-width:360px){ .meal-actions .meal-link{ font-size:10px; } }
   @supports (width:1cqw){
     .meal-actions .meal-link{ font-size:clamp(9px, 3.7cqw, 12px); }
-    /* Fast food rows: pull the delivery icons closer together on narrow tiles. */
-    @container (max-width:290px){ .deliv-group{ gap:10px; } }
-    @container (max-width:250px){ .deliv-group{ gap:6px; } }
   }
 
   /* Per-meal pool slider: left = frozen, right = fast food. Sits under the serving size. */
@@ -2166,14 +2174,15 @@ function mealRow(slot, meal, canRegenerate, dayIndex, desiredSource, isoDate){
     : '';
   const pickBtn = `<button type="button" class="regen-btn pick-btn" data-day="${dayIndex}" data-slot="${escHtml(slot)}" title="Pick this meal by hand from the product list" aria-label="Select this meal by hand">select</button>`;
 
-  // Every meal starts with the MyFitnessPal chip (logs the food to the day of the meal). After it,
-  // fast food meals link to the restaurant + delivery apps; frozen ones to Walmart + Instacart.
-  const links = mfpChipHtml(meal, isoDate) + (source === 'fast'
-    ? `<span class="deliv-group">${deliveryIconsHtml(restaurant)}</span>`
-    : retailerChipsHtml(meal, 'meal'));
+  // Every meal starts with a MyFitnessPal link that logs the food to the day of the meal. Frozen meals:
+  // the MyFitnessPal chip, then Walmart + Instacart. Fast food meals already have several icons (the
+  // restaurant + delivery apps), so there it is just the MyFitnessPal icon at the start of that group.
+  const links = source === 'fast'
+    ? `<span class="deliv-group">${mfpIconHtml(meal, isoDate)}${deliveryIconsHtml(restaurant)}</span>`
+    : mfpChipHtml(meal, isoDate) + retailerChipsHtml(meal, 'meal');
 
   row.innerHTML = `
-    <div class="meal-media">${thumb}${regenBtn}${pickBtn}</div>
+    <div class="meal-media">${thumb}<div class="meal-btns">${regenBtn}${pickBtn}</div></div>
     <div class="meal-info">
       <div class="meal-slot">${escHtml(slot)}</div>
       <div class="meal-name">${restaurant ? `<span class="meal-brand">${escHtml(restaurant)}</span>` : ''}${escHtml(name)}</div>
