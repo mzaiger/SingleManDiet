@@ -411,14 +411,27 @@ function mealSearchWords(meal){
   return (nameHasBrand ? [] : brandWords).concat(nameWords);
 }
 
-// isoDate is the day's "YYYY-MM-DD" (day.date); a week saved before dates existed has none, and then
-// MyFitnessPal just opens the search for today.
-function mfpLogUrl(meal, isoDate){
+// MyFitnessPal's diary has breakfast, lunch and dinner, numbered 0, 1 and 2. Brunch is logged as
+// breakfast and late dinner as dinner. A slot it doesn't know gives null (and no meal= in the link).
+function mfpMealNumber(slot){
+  const s = String(slot || '').toLowerCase().replace(/[^a-z]/g, '');
+  if(s === 'breakfast' || s === 'brunch') return 0;
+  if(s === 'lunch') return 1;
+  if(s === 'dinner' || s === 'latedinner') return 2;
+  return null;
+}
+
+// isoDate is the day's "YYYY-MM-DD" (day.date) and slot the meal's slot ("breakfast", "brunch", "lunch",
+// "dinner" or "late dinner"). A week saved before dates existed has no date, and then MyFitnessPal just
+// opens the search for today. Result: https://www.myfitnesspal.com/food/search?search=eggs&date=2026-11-29&meal=1
+function mfpLogUrl(meal, isoDate, slot){
   const words = mealSearchWords(meal);
   if(!words.length) return '';
   const search = words.map(w => encodeURIComponent(w).replace(/'/g, '%27')).join('+');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(String(isoDate || '')) ? `&date=${isoDate}` : '';
-  return `https://www.myfitnesspal.com/food/search?search=${search}${day}`;
+  const n = mfpMealNumber(slot);
+  const mealPart = n === null ? '' : `&meal=${n}`;
+  return `https://www.myfitnesspal.com/food/search?search=${search}${day}${mealPart}`;
 }
 
 // Tooltip / screen-reader text for the MyFitnessPal link.
@@ -428,9 +441,9 @@ function mfpTitle(isoDate){
 }
 
 // prefix is "meal" (planner tiles); the matching CSS lives in each page.
-function mfpChipHtml(meal, isoDate, prefix){
+function mfpChipHtml(meal, isoDate, slot, prefix){
   prefix = prefix || 'meal';
-  const href = mfpLogUrl(meal, isoDate);
+  const href = mfpLogUrl(meal, isoDate, slot);
   if(!href) return '';
   const title = mfpTitle(isoDate);
   return `<a class="${prefix}-link ${prefix}-link-mfp" href="${escHtml(href)}" target="_blank" rel="noopener noreferrer" title="${escHtml(title)}"><span class="${prefix}-link-name"><span class="sr-only">Log food on </span>MyFitnessPal &rarr;</span></a>`;
@@ -438,8 +451,8 @@ function mfpChipHtml(meal, isoDate, prefix){
 
 // Fast food rows already carry the restaurant's site and three delivery apps, so there the MyFitnessPal
 // link is just its icon (the same icon-and-arrow look as those), first in the icon group.
-function mfpIconHtml(meal, isoDate, stopClick){
-  const href = mfpLogUrl(meal, isoDate);
+function mfpIconHtml(meal, isoDate, slot, stopClick){
+  const href = mfpLogUrl(meal, isoDate, slot);
   if(!href) return '';
   const label = mfpTitle(isoDate);
   const stop = stopClick ? ' onclick="event.stopPropagation()"' : '';
