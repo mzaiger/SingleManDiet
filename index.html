@@ -1358,7 +1358,7 @@
 
   <section class="restaurants" id="restaurants">
     <h2>Where the meals come from</h2>
-    <p><strong>Frozen:</strong> <span id="frozen-count">&hellip;</span> products from the frozen aisle &mdash; Walmart listings, with new finds from Kroger's catalog &mdash; each linked to Walmart and Instacart. <strong>Fast food:</strong> every meal comes from one of these <span id="rest-total">52</span> restaurants &mdash; nothing else is ever pulled in. <strong>MyFitnessPal:</strong> every meal also has a MyFitnessPal link that searches for that food and logs it to the day of the meal.</p>
+    <p><strong>Frozen:</strong> <span id="frozen-count">&hellip;</span> products from the frozen aisle &mdash; Walmart listings, with new finds from Kroger's catalog &mdash; each linked to Walmart and Instacart. <strong>Fast food:</strong> every meal comes from one of these <span id="rest-total">52</span> restaurants &mdash; nothing else is ever pulled in. <strong>MyFitnessPal:</strong> every meal also has a MyFitnessPal link that searches for that food and logs it to the day of the meal, under breakfast, lunch or dinner (brunch counts as breakfast, late dinner as dinner).</p>
     <ul class="rest-list" id="rest-list"></ul>
     <p class="rest-foot">Fast food meal names, calories, prices and servings are estimated by Google Gemini Flash and refreshed several times a day, so the list keeps growing. Prices and menus differ by location.</p>
   </section>
@@ -2174,12 +2174,12 @@ function mealRow(slot, meal, canRegenerate, dayIndex, desiredSource, isoDate){
     : '';
   const pickBtn = `<button type="button" class="regen-btn pick-btn" data-day="${dayIndex}" data-slot="${escHtml(slot)}" title="Pick this meal by hand from the product list" aria-label="Select this meal by hand">select</button>`;
 
-  // Every meal starts with a MyFitnessPal link that logs the food to the day of the meal. Frozen meals:
+  // Every meal starts with a MyFitnessPal link that logs the food to the meal's day and slot. Frozen meals:
   // the MyFitnessPal chip, then Walmart + Instacart. Fast food meals already have several icons (the
   // restaurant + delivery apps), so there it is just the MyFitnessPal icon at the start of that group.
   const links = source === 'fast'
-    ? `<span class="deliv-group">${mfpIconHtml(meal, isoDate)}${deliveryIconsHtml(restaurant)}</span>`
-    : mfpChipHtml(meal, isoDate) + retailerChipsHtml(meal, 'meal');
+    ? `<span class="deliv-group">${mfpIconHtml(meal, isoDate, slot)}${deliveryIconsHtml(restaurant)}</span>`
+    : mfpChipHtml(meal, isoDate, slot) + retailerChipsHtml(meal, 'meal');
 
   row.innerHTML = `
     <div class="meal-media">${thumb}<div class="meal-btns">${regenBtn}${pickBtn}</div></div>
