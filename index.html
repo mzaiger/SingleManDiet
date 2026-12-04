@@ -619,14 +619,14 @@
     line-height:1;
   }
   .deliv:hover{ opacity:.75; }
-  /* The restaurant's site icon plus the three delivery icons sit squeezed together
-     in the rest of the row after the MyFitnessPal link. */
+  /* The MyFitnessPal icon, the restaurant's site icon and the three delivery icons sit
+     together as one group, centered in the link row. */
   .deliv-group{
     flex:1 1 0;
     min-width:0;
     display:flex;
     align-items:center;
-    justify-content:flex-start;
+    justify-content:center;
     gap:16px;
   }
   .deliv-ic{
@@ -1087,6 +1087,9 @@
   }
 
   .meal-actions.frozen-actions{ flex-wrap:wrap; }
+
+  /* The bottom link row is centered, not left-aligned. */
+  .meal-actions{ justify-content:center; }
 
   /* MyFitnessPal chip: its own favicon, blue on hover (Walmart is steel, Instacart green). */
   .meal-link-mfp{
