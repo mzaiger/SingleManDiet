@@ -1298,7 +1298,7 @@
         </div>
         <div class="field field-start">
           <label for="start-date">Start date</label>
-          <input type="date" id="start-date" />
+          <input type="date" id="start-date" autocomplete="off" />
         </div>
       </div>
     </div>
@@ -1636,7 +1636,6 @@ function saveFormData(){
     maxFastEnabled: document.getElementById('max-fast-enabled').checked,
     healthyOnly: document.getElementById('healthy-only').checked,
     vegetarianOnly: document.getElementById('vegetarian-only').checked,
-    startDate: document.getElementById('start-date').value,
     mealSel: mealSel
   };
   setStorage(STORE.formData, JSON.stringify(data));
@@ -1663,7 +1662,7 @@ function loadFormData(){
     });
     document.getElementById('healthy-only').checked = !!data.healthyOnly;
     document.getElementById('vegetarian-only').checked = !!data.vegetarianOnly;
-    if(data.startDate && parseIsoLocal(data.startDate)) document.getElementById('start-date').value = data.startDate;
+    // (the start date is not remembered: the page always opens on today, see the end of the script)
     if(data.mealSel && typeof data.mealSel === 'object'){
       SLOT_KEYS.forEach(k => { if(SEL_STOPS.includes(data.mealSel[k])) mealSel[k] = data.mealSel[k]; });
     }
@@ -2559,7 +2558,6 @@ document.getElementById('calorie-target').addEventListener('input', saveFormData
   document.getElementById('max-' + id).addEventListener('input', () => { saveFormData(); updatePoolCount(); });
 });
 document.getElementById('healthy-only').addEventListener('change', () => { saveFormData(); updatePoolCount(); });
-document.getElementById('start-date').addEventListener('change', saveFormData);
 document.getElementById('vegetarian-only').addEventListener('change', () => { saveFormData(); updatePoolCount(); });
 const CAP_DEFAULTS = { frozen: '5', fast: '8' };
 ['frozen', 'fast'].forEach(id => {
@@ -2640,7 +2638,8 @@ renderTabs();
 if(!loadFormData()){
   recalcCaloriesBurned();
 }
-if(!document.getElementById('start-date').value) document.getElementById('start-date').value = isoLocal(getStartDate());
+// The start date always opens on today (it isn't remembered between visits); change it to start a week on another day.
+document.getElementById('start-date').value = isoLocal(new Date());
 renderMealPicker();
 wireMealPicker();
 saveFormData();
