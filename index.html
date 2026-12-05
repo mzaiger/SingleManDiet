@@ -2452,20 +2452,43 @@ function flashPickedMeal(pick){
 
 /* ---------------- Saved weeks + tabs ---------------- */
 
+// A saved week is named after the date it starts on (its first day's date), e.g. 12/5/2026. A week saved
+// before days carried dates keeps its old "Week N" name. Weeks that start on the same date get (2), (3)...
+function weekBaseLabel(week){
+  const iso = week && week.days && week.days[0] && week.days[0].date;
+  return (iso && parseIsoLocal(iso)) ? formatDateUS(iso) : String((week && week.label) || 'Week');
+}
+function numberedLabel(base, earlierBases){
+  const n = earlierBases.filter(b => b === base).length + 1;
+  return n > 1 ? `${base} (${n})` : base;
+}
+// The tab names of all saved weeks, in order.
+function weekTabLabels(){
+  const bases = savedWeeks.map(weekBaseLabel);
+  return bases.map((b, i) => numberedLabel(b, bases.slice(0, i)));
+}
+// The name the current week gets when it is saved.
+function nextWeekLabel(){
+  const first = currentWeek && currentWeek[0];
+  const iso = first && first.date;
+  if(!(iso && parseIsoLocal(iso))) return `Week ${savedWeeks.length + 1}`;
+  return numberedLabel(formatDateUS(iso), savedWeeks.map(weekBaseLabel));
+}
+
 function updateSaveButton(){
-  const label = `Save as Week ${savedWeeks.length + 1}`;
-  const disabled = !(currentWeek && currentWeek.length === DAY_NAMES.length);
+  const ready = !!(currentWeek && currentWeek.length === DAY_NAMES.length);
+  const label = ready ? `Save as ${nextWeekLabel()}` : 'Save week';
   [document.getElementById('save-week'), document.getElementById('save-week-top')].forEach(btn => {
     if(!btn) return;
     btn.textContent = label;
-    btn.disabled = disabled;
+    btn.disabled = !ready;
   });
 }
 
 function saveCurrentWeek(){
   if(!currentWeek || currentWeek.length !== DAY_NAMES.length) return;
 
-  const label = `Week ${savedWeeks.length + 1}`;
+  const label = nextWeekLabel();
   const days = currentWeek.map(compactDay);
 
   savedWeeks.push({ label, target: currentTargetGlobal, capInfo: activeCapInfo, savedAt: new Date().toISOString(), days });
@@ -2497,11 +2520,12 @@ function renderTabs(){
   currentBtn.addEventListener('click', () => { activeTab = 'current'; renderTabs(); renderCurrentOrSaved(); });
   bar.appendChild(currentBtn);
 
+  const tabLabels = weekTabLabels();
   savedWeeks.forEach((week, idx) => {
     const tab = document.createElement('button');
     tab.type = 'button';
     tab.className = 'tab-btn' + (activeTab === idx ? ' active' : '');
-    tab.innerHTML = `${escHtml(week.label)}<span class="tab-delete" title="Delete this saved week">&times;</span>`;
+    tab.innerHTML = `${escHtml(tabLabels[idx])}<span class="tab-delete" title="Delete this saved week">&times;</span>`;
     tab.addEventListener('click', (e) => {
       if(e.target.classList.contains('tab-delete')){
         savedWeeks.splice(idx, 1);
